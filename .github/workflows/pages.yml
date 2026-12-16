@@ -1,0 +1,46 @@
+name: Đăng lên GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false # theo hướng dẫn của GitHub: để lần đăng đang chạy xong rồi mới tới lần sau, không hủy giữa chừng
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Kiểm tra lời giải, đường dẫn, manifest, ảnh chia sẻ
+        run: node scripts/check.js
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Điền địa chỉ trang vào thẻ xem trước khi chia sẻ link
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          if [ -n "${BASE_URL:-}" ]; then
+            URL="${BASE_URL%/}/"   # lấy từ GitHub nên đúng cả khi repo dùng tên miền riêng
+          else
+            OWNER="${GITHUB_REPOSITORY_OWNER}"; REPO="${GITHUB_REPOSITORY#*/}"
+            if [ "${REPO,,}" = "${OWNER,,}.github.io" ]; then URL="https://${OWNER}.github.io/"; else URL="https://${OWNER}.github.io/${REPO}/"; fi
+          fi
+          sed -i "s|__SITE_URL__|${URL}|g" public/index.html
+          ! grep -q '__SITE_URL__' public/index.html   # còn sót chỗ giữ chỗ thì dừng, không đăng link xem trước hỏng
+          grep -o 'og:image" content="[^"]*"' public/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4

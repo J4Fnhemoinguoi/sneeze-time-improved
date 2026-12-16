@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hắt xì! Giải mã theo giờ</title>
+<meta name="description" content="Vừa hắt xì? Xem điềm báo dân gian theo đúng thứ và giờ. Chỉ để giải trí.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#cfe3ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d1a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hắt xì!">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Hắt xì! Ai đang nhắc bạn thế?">
+<meta property="og:description" content="Vừa hắt xì? Xem điềm báo dân gian theo đúng thứ và giờ.">
+<meta property="og:site_name" content="Hắt xì!">
+<meta property="og:url" content="__SITE_URL__">
+<meta property="og:image" content="__SITE_URL__og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Thẻ giờ hiện tại với lời giải hắt xì theo thứ và giờ">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-vietnamese-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-vietnamese-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<noscript><style>.island,.lead,.pick{display:none}</style></noscript>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="topbar" aria-hidden="true"></div>
+<button type="button" class="island" id="island" aria-expanded="false">
+  <span class="ring" id="ring" aria-hidden="true"></span><span id="islandText"></span><span class="count" id="count" aria-hidden="true"></span><span class="more" id="more"></span>
+</button>
+<main>
+  <header>
+    <h1>Hắt xì!</h1>
+    <p>Ai đang nhắc bạn thế?</p>
+  </header>
+  <noscript><p class="nojs">Trang này cần bật JavaScript. Hãy mở bằng Safari hoặc Chrome.</p></noscript>
+
+  <div class="lead">
+    <article class="glass card" id="card" tabindex="0" aria-describedby="hint">
+      <div class="top"><span id="when"></span><span id="date"></span><button type="button" class="back" id="back" hidden>Về hiện tại</button></div>
+      <div class="dayname" id="dayname"></div>
+      <div class="num" id="num" aria-hidden="true"></div>
+      <div class="range" id="range"></div>
+      <h2 class="key" id="key"></h2>
+      <p class="fortune" id="fortune"></p>
+    </article>
+    <p class="sr" id="hint">Chạm vào thẻ, hoặc nhấn Enter hay Space, để hắt xì.</p>
+    <p class="sr" id="live" role="status"></p>
+  </div>
+
+  <div class="pick">
+    <div class="glass seg" id="days" role="group" aria-label="Chọn thứ"><span class="thumb" aria-hidden="true"></span></div>
+    <div class="glass hours" id="hours" role="group" aria-label="Chọn giờ bắt đầu"><span class="thumb" aria-hidden="true"></span></div>
+    <section><h2 class="title" id="listtitle"></h2><ol class="glass" id="list"></ol></section>
+  </div>
+
+  <footer>Lời giải gộp và viết lại từ nhiều bản dân gian, chỉ để giải trí, không có cơ sở khoa học. Hắt hơi kéo dài nhiều ngày thì nên đi khám.</footer>
+</main>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

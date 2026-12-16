@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+*.zip
+# Không bao giờ commit font của Apple
+*.otf
+*.ttf
+SF-*
+NewYork*
