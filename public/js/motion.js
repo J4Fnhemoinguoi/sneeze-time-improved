@@ -4,7 +4,7 @@ const el=(tag,props)=>Object.assign(document.createElement(tag),props);
 const root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 
-/* Máy yếu hoặc bật tiết kiệm dữ liệu thì tắt phần nặng (khúc xạ, hạt nhiễu, quả cầu nền). Ép bằng ?lite=1 hoặc ?lite=0 */
+/* Máy yếu hoặc bật tiết kiệm dữ liệu thì tắt phần nặng (khúc xạ, hạt nhiễu, tia nắng, mảng sáng của mây). Ép bằng ?lite=1 hoặc ?lite=0 */
 const lite=(()=>{
   const q=new URLSearchParams(location.search).get('lite');
   if(q==='1')return true;if(q==='0')return false;

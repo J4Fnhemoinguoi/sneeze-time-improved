@@ -1,6 +1,6 @@
 /* Font Apple do chủ dự án cung cấp (SF Pro Text, SF Pro Display, SF Mono, New York), chỉ dùng trên máy cá nhân.
    File woff2 nằm ở fonts/apple/ và KHÔNG được commit (xem .gitignore). Tạo lại bằng: python3 scripts/subset-fonts.py
-   Không có file thì @font-face lỗi êm, trang tự dùng Inter / Newsreader / JetBrains Mono trong fonts.css.
+   Không có file thì @font-face lỗi êm, trang tự dùng font hệ thống (xem --sf, --serif, --mono trong css/style.css).
    SF Pro bản này chỉ có trọng lượng Regular (400): CSS không xin đậm hơn, nhấn mạnh bằng New York (biến thiên thật) và cỡ chữ. */
 @font-face{font-family:'SF Pro Text Local';font-style:normal;font-weight:400;font-display:block;src:url(./apple/sf-pro-text.woff2) format('woff2')}
 @font-face{font-family:'SF Pro Display Local';font-style:normal;font-weight:400;font-display:block;src:url(./apple/sf-pro-display.woff2) format('woff2')}

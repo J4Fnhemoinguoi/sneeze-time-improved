@@ -80,7 +80,7 @@ function buildList(){
 function render(dir){
   const [key,text]=DATA[S.d][S.h]||['Giờ này chưa có lời giải','Lời giải bắt đầu từ 6h sáng. Hãy chọn một giờ khác để xem.'];
   const live=same(S,now);
-  root.dataset.phase=phase(S.h);root.toggleAttribute('data-sunday',S.d===6);
+  root.dataset.phase=phase(S.h);root.toggleAttribute('data-sunday',S.d===6);Sky.set(S.h);
   swap($('when'),live?'Ngay lúc này':'Đang xem',dir);
   swap($('date'),live?`${now.t.getDate()} tháng ${now.t.getMonth()+1}`:'',dir);
   reveal($('back'),!live);
@@ -98,10 +98,12 @@ function show(d,h){
   if(d===S.d&&h===S.h)return;
   const dir=(d*24+h)>(S.d*24+S.h)?1:-1;
   S={d,h};render(dir);
-  move($('card'),[{transform:`translateX(${22*dir}px) scale(.96)`},{transform:'none'}]);
+  /* Thẻ chính: transform thuộc về lò xo nghiêng 3D (ghi inline mỗi khung hình). Animation mà cũng ghi `transform` sẽ đè lên nó,
+     thẻ phẳng ra suốt thời gian chạy rồi giật lại góc nghiêng. Dùng thuộc tính riêng translate/rotate/scale: chúng cộng dồn với transform. */
+  move($('card'),[{translate:`${22*dir}px 0`,scale:.96},{translate:'0 0',scale:1}]);
 }
 function go(d,h){
-  sync();show(d,h);
+  sync();show(d,h);refresh();
   $('live').textContent=`${NAMES[d]}, ${h} giờ. ${$('key').dataset.text}. ${$('fortune').dataset.text}`;
   if($('card').getBoundingClientRect().top<0)$('card').scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'});
 }
@@ -130,22 +132,37 @@ function sync(){
     if(follow)S={d:n.d,h:n.h};
     render(1);
   }
-  island();
+  refresh();
 }
 function toggleIsland(open){$('island').classList.toggle('open',open);$('island').setAttribute('aria-expanded',open)}
 /* Đổi kích thước đảo có animation, an toàn khi bấm dồn:
-   đo kích thước đang thấy (kể cả giữa chừng), hủy animation cũ rồi mới đo kích thước đích thật. */
-let islandAnim=null;
+   đo kích thước đang thấy (kể cả giữa chừng), hủy animation cũ rồi mới đo kích thước đích thật.
+   - Đo bằng computed style, không dùng getBoundingClientRect: nó bị méo bởi transform :active (scale .96) đang chạy,
+     làm đích animation nhỏ hơn đích thật rồi giật to ra khi xong.
+   - Animate cả padding: padding đổi tức thì ở trạng thái mở sẽ làm hàng chữ nhảy lệch ngay khung đầu.
+   - Ghim độ rộng của .more ở độ rộng đích suốt animation: để nó tự xuống dòng theo độ rộng trung gian thì chữ vỡ thành hai dòng rồi nhảy lại.
+   - Khi đóng, giữ .more hiện (class .closing) cho nó mờ đi trong lúc đảo co lại, thay vì biến mất ngay và để lại khoảng trống. */
+const PAD=['paddingTop','paddingRight','paddingBottom','paddingLeft'],LOOK=['width','height',...PAD];
+let islandAnim=null,inMorph=false;
+function islandLook(){const s=getComputedStyle($('island'));return Object.fromEntries(LOOK.map(k=>[k,s[k]]))}
+function islandSettle(){$('island').classList.remove('closing');$('more').style.width=''}
 function morph(change){
-  const box=$('island'),size=()=>{const r=box.getBoundingClientRect();return{width:r.width+'px',height:r.height+'px'}};
-  const from=size();
-  islandAnim?.cancel();
-  change();
-  island();
-  const a=move(box,[from,size()],{duration:500});
+  if(inMorph){change();island();return} /* go() bên trong lần bấm island: đã nằm trong một morph, không lồng animation */
+  const box=$('island'),more=$('more'),shown=()=>getComputedStyle(more).display!=='none',moreW=()=>parseFloat(getComputedStyle(more).width);
+  const from=islandLook(),hadMore=shown(),pin=hadMore?moreW():0;
+  islandAnim?.cancel();islandAnim=null;islandSettle();
+  inMorph=true;
+  try{change();island()}finally{inMorph=false}
+  const to=islandLook(),hasMore=shown();
+  if(LOOK.every(k=>Math.abs(parseFloat(to[k])-parseFloat(from[k]))<.5))return; /* không đổi cỡ thì khỏi animation */
+  if(hadMore||hasMore){more.style.width=(pin||moreW())+'px';if(!hasMore)box.classList.add('closing')}
+  const a=move(box,[from,to],{duration:500});
+  if(!a){islandSettle();return}
   islandAnim=a;
-  if(a)a.onfinish=()=>{if(islandAnim===a)islandAnim=null};
+  a.onfinish=a.oncancel=()=>{if(islandAnim===a){islandAnim=null;islandSettle()}};
 }
+/* cập nhật đảo: đang có animation thì chỉ ghi chữ, không thì đổi cỡ (nếu có) cũng có animation. Giây nào cũng gọi nên phải rẻ khi không đổi gì. */
+function refresh(){if(islandAnim)island();else morph(()=>{})}
 $('island').onclick=()=>{
   sync();
   morph(()=>{
@@ -158,7 +175,8 @@ $('back').onclick=e=>{e.stopPropagation();go(now.d,now.h);$('card').focus({preve
 /* chạm thẻ: hắt xì */
 function sneeze(x,y){
   if(calm.matches||document.querySelector('.say'))return;
-  move($('card'),[{transform:'scale(1)'},{transform:'scale(.93) rotate(-2deg)'},{transform:'scale(1.04) rotate(1.5deg)'},{transform:'none'}],{duration:650,easing:'ease-out'});
+  /* dùng scale/rotate riêng (không phải transform) để lò xo nghiêng vẫn chạy bên dưới, xem chú thích ở show(). Lò xo nhấn đã lún sẵn .972 nên biên độ nhẹ hơn trước một chút. */
+  move($('card'),[{scale:1,rotate:'0deg'},{scale:.95,rotate:'-2deg'},{scale:1.03,rotate:'1.5deg'},{scale:1,rotate:'0deg'}],{duration:650,easing:'ease-out'});
   const say=el('div',{className:'say',textContent:'Hắt xì!'});say.setAttribute('aria-hidden','true');
   document.body.append(say);
   const half=say.offsetWidth*1.15/2+10; /* chữ còn phóng to 1,15 lần */
@@ -196,15 +214,23 @@ const tilt=(()=>{
   c.settle=()=>{c.sc.to=c.press?.972:c.hover?1.012:1;Spring.wake(c)};
   return c;
 })();
-const unit=e=>{const r=card.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,r]};
-card.addEventListener('pointermove',e=>{
+/* Vùng nhận chuột là .lead đứng yên, không phải chính thẻ: thẻ co lại khi hắt xì và nghiêng 3D nên mép của nó di chuyển.
+   Nghe chuột ngay trên thẻ thì bấm gần mép là con trỏ tạm rơi ra ngoài, pointerleave xóa tia sáng và góc nghiêng, rồi thẻ quay lại
+   mà trình duyệt chỉ gửi pointerenter (không có pointermove) nên tia sáng mất cho tới khi nhích chuột. Tọa độ cũng tính theo .lead
+   để khỏi bị vòng phản hồi: nghiêng làm đổi hộp bao, hộp bao đổi lại làm nghiêng. */
+const lead=document.querySelector('.lead');
+const unit=e=>{const r=lead.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,r]};
+const hover=e=>{
   if(e.pointerType!=='mouse'||calm.matches)return;
   const [x,y,r]=unit(e);
   tilt.hover=true;tilt.aim(x,y,1);
   card.style.setProperty('--rim',(Math.atan2(y-.5,(x-.5)*r.width/r.height)*180/Math.PI+90).toFixed(0)+'deg');
   card.classList.add('lit');tilt.settle();
-});
-card.addEventListener('pointerleave',()=>{
+};
+lead.addEventListener('pointermove',hover);
+lead.addEventListener('pointerenter',hover); /* vào lại mà chuột đứng yên (sau khi cuộn, sau animation) vẫn phải sáng và nghiêng ngay */
+lead.addEventListener('pointerleave',e=>{
+  if(e.pointerType!=='mouse')return;
   tilt.hover=tilt.press=false;tilt.aim(.5,.5,0);tilt.mx.to=tilt.mx.x;tilt.my.to=tilt.my.x; /* vệt sáng ở yên chỗ cũ rồi mờ dần */
   card.classList.remove('lit');tilt.settle();
 });
@@ -224,12 +250,12 @@ const release=e=>{
 };
 card.addEventListener('pointerup',release);card.addEventListener('pointercancel',release);
 
-/* nền: cực quang và quả cầu lệch theo con trỏ (lò xo mềm), theo cuộn trang với độ sâu riêng */
-const aurora=document.querySelector('.aurora'),orbs=document.querySelector('.orbs'),head=document.querySelector('header');
+/* nền: bầu trời lệch theo con trỏ (lò xo mềm) và theo cuộn trang, mỗi lớp một độ sâu riêng (--z trong CSS) */
+const sky=$('sky'),head=document.querySelector('header');
 const bg=(()=>{
   const c={px:Spring.make(0,55,13),py:Spring.make(0,55,13)};
   c.springs=[c.px,c.py];
-  c.render=()=>{for(const n of [aurora,orbs]){n.style.setProperty('--px',c.px.x.toFixed(2));n.style.setProperty('--py',c.py.x.toFixed(2))}};
+  c.render=()=>{sky.style.setProperty('--px',c.px.x.toFixed(2));sky.style.setProperty('--py',c.py.x.toFixed(2))};
   return c;
 })();
 addEventListener('pointermove',e=>{
@@ -249,7 +275,7 @@ addEventListener('scroll',()=>{
     const y=scrollY;
     document.body.classList.toggle('scrolled',y>8);
     if(!calm.matches){
-      aurora.style.setProperty('--sy',y.toFixed(1));orbs.style.setProperty('--sy',y.toFixed(1));
+      sky.style.setProperty('--sy',Math.min(y,800).toFixed(1));
       head.style.setProperty('--sp',Math.min(1,y/260).toFixed(3)); /* tiêu đề thu nhỏ, mờ và trôi lên khi cuộn */
       const a=(215+Math.min(y,800)*.08).toFixed(1)+'deg';         /* đèn nghiêng dần theo cuộn: viền sáng của kính đổi góc */
       glassNodes.forEach(g=>g.style.setProperty('--rimA',a));

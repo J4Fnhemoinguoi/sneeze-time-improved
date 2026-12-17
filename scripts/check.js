@@ -65,19 +65,19 @@ for (const m of og) {
   if (name && !fs.existsSync(file(name))) bad(`og:image trỏ tới file không có: ${name}`);
 }
 
-/* 4. fonts.css: file font phải có */
-for (const m of read('fonts/fonts.css').matchAll(/url\(\.\/([^)]+)\)/g)) {
-  if (!fs.existsSync(file('fonts/' + m[1]))) bad(`fonts.css trỏ tới font không có: ${m[1]}`);
-}
-
-/* 4b. fonts/apple.css: font Apple là tùy chọn (không commit). Có thư mục thì kiểm tra đủ file, không có thì chỉ báo. */
+/* 4. fonts/apple.css: font Apple là tùy chọn (không commit). Có thư mục thì kiểm tra đủ file, không có thì chỉ báo. */
 let appleNote = '';
 if (fs.existsSync(file('fonts/apple.css'))) {
   const urls = [...read('fonts/apple.css').matchAll(/url\(\.\/(apple\/[^)]+)\)/g)].map(m => m[1]);
   const missing = urls.filter(u => !fs.existsSync(file('fonts/' + u)));
   if (fs.existsSync(file('fonts/apple'))) missing.forEach(u => bad(`fonts/apple.css trỏ tới font không có: ${u} (chạy python3 scripts/subset-fonts.py)`));
-  else appleNote = ' Font Apple chưa có trên máy này nên trang dùng Inter/Newsreader (bình thường khi chạy CI).';
+  else appleNote = ' Font Apple chưa có trên máy này nên trang dùng font hệ thống (bình thường khi chạy CI).';
 }
+/* 4b. không còn font mở nào đi kèm, và CSS không nhắc tới chúng nữa */
+const css = read('css/style.css');
+for (const name of ['Inter', 'Newsreader', 'JetBrains']) if (css.includes(name)) bad(`css/style.css còn nhắc font mở ${name}`);
+if (css.includes('.orbs') || html0().includes('class="orbs"')) bad('còn sót quả cầu nền (.orbs)');
+function html0() { return read('index.html'); }
 
 /* 5. manifest: JSON hợp lệ, icon có thật và đúng kích thước khai báo */
 const pngSize = f => { const b = fs.readFileSync(file(f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };

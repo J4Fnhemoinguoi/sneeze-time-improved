@@ -1,3 +1,22 @@
+@property --sk0{syntax:'<color>';inherits:true;initial-value:#6aaef2}
+@property --sk1{syntax:'<color>';inherits:true;initial-value:#b2d9fb}
+@property --sk2{syntax:'<color>';inherits:true;initial-value:#e2f2ff}
+@property --skg{syntax:'<color>';inherits:true;initial-value:#fff1bf}
+@property --cl{syntax:'<color>';inherits:true;initial-value:#ffffff}
+@property --cs{syntax:'<color>';inherits:true;initial-value:#b0cdea}
+@property --hf{syntax:'<color>';inherits:true;initial-value:#9dc0de}
+@property --hn{syntax:'<color>';inherits:true;initial-value:#7ea6c8}
+@property --sunx{syntax:'<number>';inherits:true;initial-value:50}
+@property --suny{syntax:'<number>';inherits:true;initial-value:24}
+@property --moonx{syntax:'<number>';inherits:true;initial-value:50}
+@property --moony{syntax:'<number>';inherits:true;initial-value:140}
+@property --sun{syntax:'<number>';inherits:true;initial-value:1}
+@property --glow{syntax:'<number>';inherits:true;initial-value:1}
+@property --rays{syntax:'<number>';inherits:true;initial-value:.3}
+@property --moonv{syntax:'<number>';inherits:true;initial-value:0}
+@property --stars{syntax:'<number>';inherits:true;initial-value:0}
+@property --gen{syntax:'<number>';inherits:true;initial-value:0}
+@property --cloudA{syntax:'<number>';inherits:true;initial-value:.9}
 @property --c1{syntax:'<color>';inherits:true;initial-value:#ffd9b8}
 @property --c2{syntax:'<color>';inherits:true;initial-value:#b9dcff}
 @property --c3{syntax:'<color>';inherits:true;initial-value:#ffc6dd}
@@ -16,15 +35,20 @@
   --blur:26px;--sat:190%;--bri:1.04;
   /* bo góc có hệ thống: góc ngoài = góc trong + khoảng đệm */
   --r1:14px;--r2:22px;--r3:28px;--r4:36px;
-  /* font: Apple (file cá nhân, fonts/apple.css) rồi mới tới font mở */
-  --sf:'SF Pro Text Local','Inter Variable',Inter,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,sans-serif;
-  --sfd:'SF Pro Display Local','Inter Variable',Inter,-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,sans-serif;
-  --mono:'SF Mono Local',ui-monospace,SFMono-Regular,'JetBrains Mono Variable','JetBrains Mono',Menlo,Consolas,monospace;
-  --serif:'New York Local','Newsreader Variable',Newsreader,ui-serif,'New York',Georgia,serif;
+  /* font: chỉ Apple (fonts/apple.css). Thiếu file thì rơi về font hệ thống: -apple-system/ui-serif/ui-monospace trên máy Apple, Segoe/Roboto/Georgia nơi khác */
+  --sf:'SF Pro Text Local',-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,sans-serif;
+  --sfd:'SF Pro Display Local',-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,sans-serif;
+  --mono:'SF Mono Local',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --serif:'New York Local',ui-serif,'New York',Georgia,serif;
   --spring:cubic-bezier(.34,1.4,.64,1);--spring-soft:cubic-bezier(.34,1.2,.64,1);
   color-scheme:light dark;
-  transition:--c1 1.4s,--c2 1.4s,--c3 1.4s,--base 1.4s;
+  transition:--c1 1.4s,--c2 1.4s,--c3 1.4s,--base 1.4s,
+    --sk0 1.8s,--sk1 1.8s,--sk2 1.8s,--skg 1.8s,--cl 1.8s,--cs 1.8s,--hf 1.8s,--hn 1.8s,
+    --sunx 2.2s cubic-bezier(.4,0,.2,1),--suny 2.2s cubic-bezier(.4,0,.2,1),--moonx 2.2s cubic-bezier(.4,0,.2,1),--moony 2.2s cubic-bezier(.4,0,.2,1),
+    --sun 1.8s,--glow 1.8s,--rays 1.8s,--moonv 1.8s,--stars 1.8s,--cloudA 1.8s;
 }
+/* lúc chưa có JS: bầu trời ban ngày (sáng) hoặc đêm (tối) để khỏi chớp màu */
+@media (prefers-color-scheme:dark){:root{--sk0:#0d3a70;--sk1:#1f5d9c;--sk2:#4f8ac0;--cl:#e6f0fb;--cs:#355e8e;--hf:#3c6a99;--hn:#254b73;--skg:#ffe9a8;--cloudA:.85}}
 /* màu nền đổi theo buổi của khung giờ đang xem */
 :root[data-phase=morning]{--c1:#ffd0a8;--c2:#a9d4ff;--c3:#ffe59a;--base:#f2f5fb}
 :root[data-phase=noon]{--c1:#8fd3ff;--c2:#ffe79c;--c3:#b6f0d8;--base:#eef7fd}
@@ -57,37 +81,66 @@ body{font-family:var(--sf);font-size:16px;color:var(--ink);background:var(--base
   padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 16px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;-webkit-user-select:none;user-select:none}
 
-/* hạt nhiễu mịn: phá vệt chuyển màu (banding) và cho nền chất liệu như giấy ảnh. Nằm trên cực quang, dưới nội dung. */
+/* hạt nhiễu mịn: phá vệt chuyển màu (banding) và cho nền chất liệu như giấy ảnh. Nằm trên bầu trời, dưới nội dung. */
 body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;mix-blend-mode:overlay;
   background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 @media(prefers-color-scheme:dark){body::after{opacity:.38}}
+/* chế độ tối: chữ sáng nằm thẳng trên nền có thể trùng mặt trăng hoặc mặt trời sáng, thêm quầng tối mờ cho dễ đọc */
+@media(prefers-color-scheme:dark){header p,h2.title,footer{text-shadow:0 1px 14px rgba(3,6,20,.6)}h1{filter:drop-shadow(0 2px 12px rgba(3,6,20,.4))}}
 
-/* cực quang: ba vùng sáng trôi liên tục, mỗi lớp lệch theo con trỏ và cuộn trang với độ sâu riêng (--z) */
-.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.aurora i{--z:1;position:absolute;width:95vmax;height:95vmax;border-radius:50%;background:radial-gradient(circle,var(--c) 0,var(--c) 14%,transparent 66%);
-  animation:drift 26s ease-in-out infinite alternate;will-change:transform;
-  translate:calc(var(--px,0)*var(--z)*1px) calc(var(--py,0)*var(--z)*1px + var(--sy,0)*var(--z)*-.05px)}
-.aurora i:nth-child(1){--c:var(--c1);--z:.6;left:-40vmax;top:-35vmax}
-.aurora i:nth-child(2){--c:var(--c2);--z:1.1;right:-45vmax;top:-5vmax;animation-duration:31s;animation-delay:-8s}
-.aurora i:nth-child(3){--c:var(--c3);--z:1.6;left:-20vmax;bottom:-50vmax;animation-duration:37s;animation-delay:-15s}
-@keyframes drift{to{transform:translate3d(14vmax,10vmax,0) scale(1.25)}}
-
-/* quả cầu thủy tinh nằm sau lớp kính: cho kính có thứ để khúc xạ, và thêm chiều sâu */
-.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.orbs b{--z:1;--o:var(--c2);position:absolute;border-radius:50%;opacity:.8;
+/* ───────── Bầu trời ─────────
+   Màu và vị trí mặt trời/trăng do js/sky.js tính theo giờ đang xem, nội suy liên tục giữa các mốc (xem bảng trong sky.js),
+   nên mỗi giờ là một bầu trời riêng. Các lớp từ xa tới gần: gradient trời · ánh chân trời · sao · tia nắng, quầng, mặt trời · trăng
+   · mây ti · mây tích (thân tối + mảng sáng) · sương · đồi xa · đồi gần. Mỗi nhóm lệch theo con trỏ với độ sâu riêng (--z). */
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict;--gen:0;transition:--gen 1.8s ease}
+.sky.ready{--gen:1}
+.sky *{pointer-events:none}
+.sky-grad{position:absolute;inset:0;background:linear-gradient(180deg,var(--sk0) 0,var(--sk1) 50%,var(--sk2) 84%,var(--sk2))}
+.sky-glow{position:absolute;inset:0;opacity:var(--glow);
+  background:radial-gradient(130% 62% at calc(var(--sunx)*1%) 80%,color-mix(in srgb,var(--skg) 78%,transparent),color-mix(in srgb,var(--skg) 26%,transparent) 42%,transparent 70%)}
+.layer{position:absolute;inset:0;translate:calc(var(--px,0)*var(--z,1)*1px) calc(var(--py,0)*var(--z,1)*1px - var(--sy,0)*var(--zs,0)*1px);will-change:translate}
+.layer>*{position:absolute}
+.stars{left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:calc(var(--stars)*var(--gen))}
+.stars.tw{animation:twinkle 6s ease-in-out infinite}
+.stars.tw2{animation-duration:9s;animation-delay:-3.5s}
+@keyframes twinkle{0%,100%{opacity:calc(var(--stars)*var(--gen)*.25)}50%{opacity:calc(var(--stars)*var(--gen))}}
+.rays{left:0;top:0;width:200vmax;height:200vmax;border-radius:50%;opacity:calc(var(--rays)*.34);mix-blend-mode:screen;
+  translate:calc(var(--sunx)*1vw - 100vmax) calc(var(--suny)*1vh - 100vmax);
   background:
-    radial-gradient(circle at 30% 24%,rgba(255,255,255,.9) 0,rgba(255,255,255,.28) 11%,transparent 30%),
-    radial-gradient(circle at 72% 80%,rgba(255,255,255,.3),transparent 46%),
-    radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--o) 55%,transparent),color-mix(in srgb,var(--o) 20%,transparent) 70%,color-mix(in srgb,var(--o) 62%,transparent));
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -14px 26px rgba(255,255,255,.16),0 34px 70px color-mix(in srgb,var(--o) 28%,transparent);
-  animation:bob 9s ease-in-out infinite alternate;
-  translate:calc(var(--px,0)*var(--z)*1px) calc(var(--py,0)*var(--z)*1px + var(--sy,0)*var(--z)*-.12px)}
-.orbs b:nth-child(1){--o:var(--c1);--z:1.4;width:clamp(120px,26vmin,220px);aspect-ratio:1;right:6%;top:15%}
-.orbs b:nth-child(2){--o:var(--c3);--z:2.2;width:clamp(70px,14vmin,120px);aspect-ratio:1;left:4%;top:46%;animation-duration:12s;animation-delay:-4s}
-.orbs b:nth-child(3){--o:var(--c2);--z:.9;width:clamp(180px,34vmin,300px);aspect-ratio:1;right:-4%;bottom:6%;animation-duration:14s;animation-delay:-7s}
-@keyframes bob{to{transform:translate3d(0,-18px,0) scale(1.03)}}
-@media(prefers-color-scheme:dark){.orbs b{opacity:.55;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -14px 26px rgba(255,255,255,.07),0 34px 70px color-mix(in srgb,var(--o) 30%,transparent)}}
-.lite .orbs,.lite body::after{display:none}
+    repeating-conic-gradient(from 7deg,#fff0 0 3deg,#fff 4.4deg,#fff0 5.8deg 11.5deg),
+    repeating-conic-gradient(from 33deg,#fff0 0 6deg,#ffffffaa 8.4deg,#fff0 10.5deg 17deg);
+  -webkit-mask:radial-gradient(circle,#000 0,#0008 13%,transparent 40%);mask:radial-gradient(circle,#000 0,#0008 13%,transparent 40%);
+  animation:spin 300s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.halo{left:0;top:0;width:150vmax;height:150vmax;border-radius:50%;opacity:calc(var(--glow)*.85);
+  translate:calc(var(--sunx)*1vw - 75vmax) calc(var(--suny)*1vh - 75vmax);
+  background:radial-gradient(circle,color-mix(in srgb,var(--skg) 92%,#fff) 0,color-mix(in srgb,var(--skg) 55%,transparent) 3.5%,color-mix(in srgb,var(--skg) 24%,transparent) 11%,color-mix(in srgb,var(--skg) 8%,transparent) 24%,transparent 44%);
+  animation:breathe 14s ease-in-out infinite alternate}
+@keyframes breathe{to{scale:1.07}}
+.disc{left:0;top:0;width:clamp(52px,8.4vmin,92px);aspect-ratio:1;border-radius:50%;opacity:var(--sun);
+  translate:calc(var(--sunx)*1vw - 50%) calc(var(--suny)*1vh - 50%);
+  background:radial-gradient(circle,#fffdf4 0,#fffdf4 34%,color-mix(in srgb,var(--skg) 60%,#fff) 46%,color-mix(in srgb,var(--skg) 50%,transparent) 58%,transparent 72%)}
+.mhalo{left:0;top:0;width:clamp(170px,34vmin,340px);aspect-ratio:1;border-radius:50%;opacity:calc(var(--moonv)*.55);
+  translate:calc(var(--moonx)*1vw - 50%) calc(var(--moony)*1vh - 50%);
+  background:radial-gradient(circle,#dfe8ff77 0,#b5c6ff33 22%,transparent 62%)}
+.moon{left:0;top:0;width:clamp(62px,10vmin,108px);aspect-ratio:1;opacity:calc(var(--moonv)*var(--gen));
+  translate:calc(var(--moonx)*1vw - 50%) calc(var(--moony)*1vh - 50%);filter:drop-shadow(0 0 10px #cfdcff88)}
+.cl{left:0;top:0;height:var(--ch);width:calc(var(--per)*2);opacity:calc(var(--cloudA)*var(--gen));will-change:transform;animation:cl-x var(--dur) linear infinite;
+  -webkit-mask-repeat:repeat-x;mask-repeat:repeat-x;-webkit-mask-size:var(--per) 100%;mask-size:var(--per) 100%;-webkit-mask-position:0 0;mask-position:0 0}
+.sky{--per:max(100vw,calc(46vh*2.8))}
+@keyframes cl-x{to{transform:translateX(calc(var(--per)*-1))}}
+.cl.cirrus{--ch:26vh;--dur:520s;top:3vh;background:var(--cl);opacity:calc(var(--cloudA)*var(--gen)*.5);-webkit-mask-image:var(--m-cirrus);mask-image:var(--m-cirrus)}
+.cl.cum{--ch:46vh;--dur:340s;top:12vh;background:linear-gradient(180deg,color-mix(in srgb,var(--cs) 78%,var(--cl)),var(--cs) 62%,color-mix(in srgb,var(--cs) 80%,var(--sk2)));-webkit-mask-image:var(--m-cum);mask-image:var(--m-cum)}
+.cl.cum.lit{background:var(--cl);-webkit-mask-image:var(--m-lit);mask-image:var(--m-lit)}
+.mist{left:0;right:0;bottom:0;height:46vh;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--sk2) 70%,transparent) 78%,color-mix(in srgb,var(--sk2) 90%,transparent))}
+.hill{left:-5vw;right:-5vw;bottom:-30px;opacity:var(--gen);-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.hill.far{height:calc(32vh + 30px);background:linear-gradient(180deg,var(--hf),color-mix(in srgb,var(--hf) 62%,var(--sk2)));-webkit-mask-image:var(--m-h1);mask-image:var(--m-h1)}
+.hill.near{height:calc(20vh + 30px);background:linear-gradient(180deg,var(--hn),color-mix(in srgb,var(--hn) 70%,var(--hf)));-webkit-mask-image:var(--m-h2);mask-image:var(--m-h2)}
+/* các lớp sinh bằng JS (.gen) nhân thêm --gen: hiện dần khi xong, không nhảy vào */
+.lite .rays,.lite .tw,.lite .cl.lit,.lite .halo{display:none}
+.lite .sky{contain:none}
+
+.lite body::after{display:none}
 
 /* ───────── Vật liệu kính ─────────
    5 lớp: nền hai tông + mờ/bão hòa (backdrop) · viền sáng bẻ theo góc đèn (::before) · vệt phản chiếu theo con trỏ (::after)
@@ -118,8 +171,11 @@ body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opa
   -webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
 .scrolled .topbar{opacity:1}
 
-/* ───────── Dynamic island ───────── */
-.island{position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:9;display:flex;align-items:center;gap:10px;margin:0 auto 6px;min-height:42px;padding:6px 14px 6px 8px;
+/* ───────── Dynamic island ─────────
+   Hai tầng: .row (vòng, chữ, đồng hồ, mũi tên) không bao giờ xuống dòng; .more nằm dưới và chỉ hiện khi mở.
+   Khi đổi cỡ, JS animate width/height/padding. Nếu để flex-wrap tự xếp thì ở độ rộng trung gian (lò xo còn nảy dưới đích)
+   chữ bị đẩy xuống dòng. Hàng chính nowrap và .more được ghim độ rộng nên nội dung không xô lệch giữa chừng. */
+.island{position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:9;display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto 6px;min-height:42px;padding:6px 14px 6px 8px;
   border-radius:26px;color:#fff;width:max-content;max-width:100%;overflow:hidden;font:400 14px/1.3 var(--sf);cursor:pointer;
   background:radial-gradient(130% 160% at 50% -40%,#26262b 0,#0a0a0b 58%,#000 100%);
   box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.2),0 .5px 1px rgba(0,0,0,.4),0 8px 22px -4px rgba(0,0,0,.34),0 18px 40px -10px rgba(0,0,0,.3);
@@ -128,17 +184,21 @@ body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 @media(hover:hover){.island:hover{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.26),inset 0 1px 0 rgba(255,255,255,.28),0 .5px 1px rgba(0,0,0,.4),0 10px 28px -4px rgba(0,0,0,.4),0 22px 46px -10px rgba(0,0,0,.34)}}
 .ring{width:26px;height:26px;border-radius:50%;flex:none;background:conic-gradient(#30d158 calc(var(--p,0)*1turn),#2c2c2e 0);-webkit-mask:radial-gradient(circle,transparent 8px,#000 9px);mask:radial-gradient(circle,transparent 8px,#000 9px);
   filter:drop-shadow(0 0 5px rgba(48,209,88,.55))}
+.island .row{display:flex;align-items:center;gap:10px;min-height:30px;white-space:nowrap}
 .island .count{font-family:var(--mono);color:#30d158;font-variant-numeric:tabular-nums;letter-spacing:.02em;display:inline-flex}
 .dg{position:relative;display:inline-block}
 .dg .cur{display:inline-block}
 .dg .ghost{position:absolute;left:0;top:0}
-.island .more{display:none;color:#d8d8de}
+.island .more{display:none;align-self:stretch;text-align:center;color:#d8d8de}
 .island .chev{width:12px;height:12px;flex:none;margin-left:-2px;fill:none;stroke:#9a9aa3;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .55s var(--spring),opacity .3s}
 .island.open .chev{transform:rotate(180deg)}
 .island.away .chev{display:none}
-.island.open{flex-wrap:wrap;justify-content:center;width:min(100%,360px);padding:12px 16px}
-.island.open .more{display:block;flex-basis:100%;text-align:center;animation:moreIn .6s var(--spring) both}
+.island.open{width:min(100%,360px);padding:12px 16px}
+.island.open .more,.island.closing .more{display:block}
+.island.open .more{animation:moreIn .6s var(--spring) both}
+.island.closing .more{animation:moreOut .2s ease-in both} /* .closing: JS giữ .more hiện thêm một lúc để nó mờ đi trong lúc đảo co lại */
 @keyframes moreIn{from{opacity:0;transform:translateY(6px) scale(.94);filter:blur(5px)}}
+@keyframes moreOut{to{opacity:0;filter:blur(4px)}}
 @media(prefers-color-scheme:dark){.island{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.24),0 .5px 1px rgba(0,0,0,.6),0 8px 22px -4px rgba(0,0,0,.5)}}
 
 /* ───────── Bố cục ───────── */
@@ -236,7 +296,7 @@ footer{grid-column:1/-1;font-size:12.5px;line-height:1.55;color:var(--soft);max-
 }
 @media(orientation:landscape) and (max-height:500px) and (min-width:600px){
   main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px 16px;align-items:start}
-  header{display:none}.island{min-height:44px;padding-block:3px}
+  header{display:none}.island{min-height:44px;padding-block:3px}.island .row{min-height:38px}
   .card{display:grid;grid-template-columns:108px minmax(0,1fr);column-gap:12px;align-content:start;--r:var(--r3);padding:6px 16px 10px}
   .top{grid-column:1/-1;min-height:32px}
   .dayname{grid-area:2/1;font-size:17px}.num{grid-area:3/1;height:54px;font-size:50px;line-height:54px}.range{grid-area:4/1;font-size:10.5px;letter-spacing:0;padding:2px 8px;white-space:nowrap;justify-self:center}
@@ -244,7 +304,7 @@ footer{grid-column:1/-1;font-size:12.5px;line-height:1.55;color:var(--soft);max-
 }
 
 /* ───────── Tùy chọn người dùng ───────── */
-@media print{li.wait{opacity:1;transform:none;filter:none}.aurora,.orbs,.topbar,.island,.back{display:none!important}body::after{display:none}}
+@media print{li.wait{opacity:1;transform:none;filter:none}.sky,.topbar,.island,.back{display:none!important}body::after{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}h1{-webkit-text-fill-color:currentColor;background:none}}
-@media(prefers-reduced-transparency:reduce){.glass,.topbar{background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none}.glass::after{display:none}.orbs{display:none}}
+@media(prefers-reduced-transparency:reduce){.glass,.topbar{background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none}.glass::after{display:none}}
 @media(prefers-contrast:more){:root{--line:color-mix(in srgb,var(--ink) 40%,transparent);--soft:var(--ink)}.glass::before{padding:2px}}

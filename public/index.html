@@ -28,17 +28,23 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/apple.css">
-<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <noscript><style>.island,.lead,.pick{display:none}</style></noscript>
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="orbs" aria-hidden="true"><b></b><b></b><b></b></div>
+<div class="sky" id="sky" aria-hidden="true">
+  <div class="sky-grad"></div><div class="sky-glow"></div>
+  <div class="layer" style="--z:.2">
+    <canvas class="stars gen" id="stars"></canvas><canvas class="stars tw tw1 gen" id="stars2"></canvas><canvas class="stars tw tw2 gen" id="stars3"></canvas>
+    <i class="rays"></i><i class="halo"></i><i class="disc"></i><i class="mhalo"></i><canvas class="moon gen" id="moon" width="220" height="220"></canvas>
+  </div>
+  <div class="layer" style="--z:.7;--zs:.02"><i class="cl cirrus gen"></i><i class="cl cum gen"></i><i class="cl cum lit gen"></i></div>
+  <div class="layer" style="--z:1.5"><i class="mist"></i><i class="hill far gen"></i><i class="hill near gen"></i></div>
+</div>
 <div class="topbar" aria-hidden="true"></div>
 <button type="button" class="island" id="island" aria-expanded="false">
-  <span class="ring" id="ring" aria-hidden="true"></span><span id="islandText"></span><span class="count" id="count" aria-hidden="true"></span><span class="more" id="more"></span>
-  <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+  <span class="row"><span class="ring" id="ring" aria-hidden="true"></span><span id="islandText"></span><span class="count" id="count" aria-hidden="true"></span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></span>
+  <span class="more" id="more"></span>
 </button>
 <main>
   <header>
@@ -70,6 +76,7 @@
 </main>
 <script src="js/data.js"></script>
 <script src="js/motion.js"></script>
+<script src="js/sky.js"></script>
 <script src="js/glass.js"></script>
 <script src="js/app.js"></script>
 </body>

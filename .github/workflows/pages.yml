@@ -37,7 +37,9 @@ jobs:
             if [ "${REPO,,}" = "${OWNER,,}.github.io" ]; then URL="https://${OWNER}.github.io/"; else URL="https://${OWNER}.github.io/${REPO}/"; fi
           fi
           sed -i "s|__SITE_URL__|${URL}|g" public/index.html
-          ! grep -q '__SITE_URL__' public/index.html   # còn sót chỗ giữ chỗ thì dừng, không đăng link xem trước hỏng
+          # còn sót chỗ giữ chỗ thì dừng, không đăng link xem trước hỏng.
+          # Không viết `! grep -q ...`: dưới `set -e`, lệnh đứng sau dấu ! bị bỏ qua khi kiểm tra lỗi nên bước này sẽ không bao giờ dừng.
+          if grep -q '__SITE_URL__' public/index.html; then echo "Còn sót __SITE_URL__ trong index.html" >&2; exit 1; fi
           grep -o 'og:image" content="[^"]*"' public/index.html
       - uses: actions/upload-pages-artifact@v3
         with:

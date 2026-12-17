@@ -64,13 +64,15 @@ const Glass=(()=>{
 
   /* ánh sáng: vệt phản chiếu và góc viền sáng đi theo con trỏ. Màn cảm ứng thì không có "con trỏ lơ lửng" nên bỏ qua. */
   function light(node){
-    node.addEventListener('pointermove',e=>{
+    const on=e=>{
       if(e.pointerType!=='mouse'||calm.matches)return;
       const r=node.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
       node.style.setProperty('--mx',(x*100).toFixed(1)+'%');node.style.setProperty('--my',(y*100).toFixed(1)+'%');
       node.style.setProperty('--rim',(Math.atan2(y-.5,(x-.5)*r.width/r.height)*180/Math.PI+90).toFixed(0)+'deg');
       node.classList.add('lit');
-    });
+    };
+    node.addEventListener('pointermove',on);
+    node.addEventListener('pointerenter',on); /* trang cuộn dưới con trỏ đứng yên: chỉ có pointerenter, không có pointermove */
     node.addEventListener('pointerleave',()=>node.classList.remove('lit'));
   }
   /* máy không kham nổi: gỡ toàn bộ thấu kính, tấm kính vẫn còn mờ + viền sáng + phản chiếu */
