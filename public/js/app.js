@@ -1,24 +1,10 @@
 const NAMES=['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ Nhật'];
 const SHORT=['T2','T3','T4','T5','T6','T7','CN'];
 const HOURS=Array.from({length:18},(_,i)=>i+6);
-const $=id=>document.getElementById(id);
-const el=(tag,props)=>Object.assign(document.createElement(tag),props);
-const root=document.documentElement;
-const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const pad=n=>String(n).padStart(2,'0');
 const nowSlot=()=>{const t=new Date();return{d:(t.getDay()+6)%7,h:t.getHours(),t}};
 const same=(a,b)=>a.d===b.d&&a.h===b.h;
 let now=nowSlot(), S={d:now.d,h:now.h}, listDay=null, watcher=null;
-
-/* đường cong lò xo: tính dao động tắt dần rồi đưa vào linear() */
-const SPRING=(()=>{
-  if(!CSS.supports('animation-timing-function','linear(0, 1)'))return 'cubic-bezier(.34,1.4,.64,1)';
-  const z=.68,w=13,wd=w*Math.sqrt(1-z*z),pts=[];
-  for(let i=0;i<40;i++){const t=i/40;pts.push((1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t))).toFixed(3))}
-  return `linear(${pts.join(',')},1)`;
-})();
-root.style.setProperty('--spring',SPRING);
-const move=(node,frames,opt)=>calm.matches?null:node.animate(frames,{duration:600,easing:SPRING,fill:'backwards',...opt});
 
 SHORT.forEach((label,d)=>{
   const b=el('button',{type:'button',textContent:label,onclick:()=>go(d,d!==now.d&&S.h<6?6:S.h)});
@@ -33,10 +19,19 @@ HOURS.forEach(h=>{
 function thumb(box,snap){
   const t=box.querySelector('.thumb'),b=box.querySelector('[aria-pressed=true]');
   if(!b){t.style.opacity=0;return}
-  const jump=snap||!t.dataset.ready;
+  const jump=snap||!t.dataset.ready,x=b.offsetLeft,y=b.offsetTop,w=b.offsetWidth,h=b.offsetHeight;
   if(jump)t.style.transition='none';
-  t.style.opacity=1;t.style.width=b.offsetWidth+'px';t.style.height=b.offsetHeight+'px';
-  t.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+  else if(!calm.matches){
+    /* viên thuốc giãn dài theo hướng đi rồi co lại khi tới nơi, như giọt chất lỏng được kéo */
+    const dx=Math.abs(x-t.dataset.x),dy=Math.abs(y-t.dataset.y);
+    if(dx>1||dy>1){
+      const horiz=dx>=dy,k=Math.min((horiz?dx/w:dy/h)*.1,.3),s=horiz?`${1+k} ${1-k*.55}`:`${1-k*.55} ${1+k}`;
+      t.animate([{scale:'1 1'},{scale:s,offset:.32},{scale:'1 1'}],{duration:620,easing:'ease-out'});
+    }
+  }
+  t.style.opacity=1;t.style.width=w+'px';t.style.height=h+'px';
+  t.style.transform=`translate(${x}px,${y}px)`;
+  t.dataset.x=x;t.dataset.y=y;
   if(jump){t.offsetWidth;t.style.transition='';t.dataset.ready='1'} /* đọc offsetWidth để chốt vị trí trước khi bật lại transition */
 }
 const place=snap=>{thumb($('days'),snap);thumb($('hours'),snap)};
@@ -86,11 +81,12 @@ function render(dir){
   const [key,text]=DATA[S.d][S.h]||['Giờ này chưa có lời giải','Lời giải bắt đầu từ 6h sáng. Hãy chọn một giờ khác để xem.'];
   const live=same(S,now);
   root.dataset.phase=phase(S.h);root.toggleAttribute('data-sunday',S.d===6);
-  $('when').textContent=live?'Ngay lúc này':'Đang xem';
-  $('date').textContent=live?`${now.t.getDate()} tháng ${now.t.getMonth()+1}`:'';
-  $('back').hidden=live;
-  $('dayname').textContent=NAMES[S.d];
-  $('range').textContent=`${pad(S.h)}:00 – ${pad(S.h+1)}:00`;
+  swap($('when'),live?'Ngay lúc này':'Đang xem',dir);
+  swap($('date'),live?`${now.t.getDate()} tháng ${now.t.getMonth()+1}`:'',dir);
+  reveal($('back'),!live);
+  swap($('dayname'),NAMES[S.d],dir);
+  swap($('range'),`${pad(S.h)}:00 – ${pad(S.h+1)}:00`,dir);
+  $('card').classList.toggle('empty',!DATA[S.d][S.h]);
   roll(S.h,dir);words($('key'),key,60);words($('fortune'),text,140);
   [...$('days').querySelectorAll('button')].forEach((b,d)=>{b.setAttribute('aria-pressed',d===S.d);mark(b,d===now.d,'date')});
   [...$('hours').querySelectorAll('button')].forEach((b,i)=>{b.setAttribute('aria-pressed',HOURS[i]===S.h);mark(b,S.d===now.d&&HOURS[i]===now.h,'time')});
@@ -117,12 +113,13 @@ function island(){
   const span=night?6*3600:3600,done=night?t.getHours()*3600+past:past,left=span-done;
   const h=Math.floor(left/3600),m=Math.floor(left/60)%60,sec=pad(left%60),live=same(S,now);
   $('ring').style.setProperty('--p',(done/span).toFixed(4));
-  write('islandText',live?`Đang là ${now.h}h`:`Về ${now.h}h hiện tại`);
+  swap($('islandText'),live?`Đang là ${now.h}h`:`Về ${now.h}h hiện tại`);
   /* không chia dư cho 60 ở phút: đúng giây :00 thì còn 60:00, không phải 00:00 */
-  write('count',night?`${h}:${pad(m)}:${sec}`:`${pad(Math.floor(left/60))}:${sec}`);
+  digits($('count'),night?`${h}:${pad(m)}:${sec}`:`${pad(Math.floor(left/60))}:${sec}`);
   const next=!night&&DATA[now.d][now.h+1];
   write('more',next?`Giờ kế tiếp: ${next[0]}`:'Lời giải tiếp theo bắt đầu từ 6h sáng.');
   const box=$('island'),expanded=String(box.classList.contains('open'));
+  box.classList.toggle('away',!live);
   if(!live)box.removeAttribute('aria-expanded');
   else if(box.getAttribute('aria-expanded')!==expanded)box.setAttribute('aria-expanded',expanded); /* chỉ ghi khi đổi, tránh đụng trình đọc màn hình mỗi giây */
 }
@@ -183,20 +180,82 @@ $('card').addEventListener('keydown',e=>{
   if(e.target!==$('card')||(e.key!=='Enter'&&e.key!==' '))return;
   e.preventDefault();const r=$('card').getBoundingClientRect();sneeze(r.left+r.width/2,r.top+r.height/2);
 });
-/* nghiêng thẻ và vệt sáng theo chuột */
-$('card').addEventListener('pointermove',e=>{
+/* thẻ chính: lò xo vật lý. Nghiêng 3D theo chuột, lún khi nhấn rồi bật lại, vệt sáng đuổi theo con trỏ,
+   các lớp chữ lệch nhau một chút tạo chiều sâu. Lò xo giữ vận tốc nên đổi hướng giữa chừng vẫn liền mạch. */
+const card=$('card');
+const tilt=(()=>{
+  const mk=Spring.make,c={rx:mk(0,200,17),ry:mk(0,200,17),sc:mk(1,340,20),tx:mk(0,170,18),ty:mk(0,170,18),mx:mk(50,300,30),my:mk(50,300,30),hover:false,press:false};
+  c.springs=[c.rx,c.ry,c.sc,c.tx,c.ty,c.mx,c.my];
+  c.render=()=>{
+    const flat=Math.abs(c.rx.x)<.01&&Math.abs(c.ry.x)<.01&&Math.abs(c.sc.x-1)<.0004,k=c.sc.x.toFixed(4);
+    card.style.transform=flat?'':`rotateX(${c.rx.x.toFixed(3)}deg) rotateY(${c.ry.x.toFixed(3)}deg) scale3d(${k},${k},1)`;
+    card.style.setProperty('--tx',c.tx.x.toFixed(2));card.style.setProperty('--ty',c.ty.x.toFixed(2));
+    card.style.setProperty('--mx',c.mx.x.toFixed(1)+'%');card.style.setProperty('--my',c.my.x.toFixed(1)+'%');
+  };
+  c.aim=(x,y,k)=>{c.rx.to=(.5-y)*9*k;c.ry.to=(x-.5)*9*k;c.tx.to=(.5-x)*8*k;c.ty.to=(.5-y)*8*k;c.mx.to=x*100;c.my.to=y*100};
+  c.settle=()=>{c.sc.to=c.press?.972:c.hover?1.012:1;Spring.wake(c)};
+  return c;
+})();
+const unit=e=>{const r=card.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,r]};
+card.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse'||calm.matches)return;
-  const c=$('card'),r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%');c.classList.add('tilting');
-  c.style.transform=`rotateX(${(.5-y)*7}deg) rotateY(${(x-.5)*7}deg)`;
+  const [x,y,r]=unit(e);
+  tilt.hover=true;tilt.aim(x,y,1);
+  card.style.setProperty('--rim',(Math.atan2(y-.5,(x-.5)*r.width/r.height)*180/Math.PI+90).toFixed(0)+'deg');
+  card.classList.add('lit');tilt.settle();
 });
-$('card').addEventListener('pointerleave',()=>{
-  const c=$('card');c.classList.remove('tilting');c.style.transform=''; /* giữ nguyên --mx/--my để vệt sáng mờ dần tại chỗ, không nhảy về góc */
+card.addEventListener('pointerleave',()=>{
+  tilt.hover=tilt.press=false;tilt.aim(.5,.5,0);tilt.mx.to=tilt.mx.x;tilt.my.to=tilt.my.x; /* vệt sáng ở yên chỗ cũ rồi mờ dần */
+  card.classList.remove('lit');tilt.settle();
 });
+card.addEventListener('pointerdown',e=>{
+  if(calm.matches||e.target.closest('button'))return;
+  tilt.press=true;
+  if(e.pointerType!=='mouse'){ /* chạm: thẻ lún và hơi nghiêng khỏi ngón tay, vệt sáng đặt ngay dưới ngón */
+    const [x,y]=unit(e);tilt.aim(x,y,.55);tilt.mx.x=tilt.mx.to=x*100;tilt.my.x=tilt.my.to=y*100;card.classList.add('lit');
+  }
+  tilt.settle();
+});
+const release=e=>{
+  if(!tilt.press)return;
+  tilt.press=false;
+  if(e.pointerType!=='mouse'){tilt.aim(.5,.5,0);tilt.mx.to=tilt.mx.x;tilt.my.to=tilt.my.x;card.classList.remove('lit')}
+  tilt.settle();
+};
+card.addEventListener('pointerup',release);card.addEventListener('pointercancel',release);
 
+/* nền: cực quang và quả cầu lệch theo con trỏ (lò xo mềm), theo cuộn trang với độ sâu riêng */
+const aurora=document.querySelector('.aurora'),orbs=document.querySelector('.orbs'),head=document.querySelector('header');
+const bg=(()=>{
+  const c={px:Spring.make(0,55,13),py:Spring.make(0,55,13)};
+  c.springs=[c.px,c.py];
+  c.render=()=>{for(const n of [aurora,orbs]){n.style.setProperty('--px',c.px.x.toFixed(2));n.style.setProperty('--py',c.py.x.toFixed(2))}};
+  return c;
+})();
+addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||calm.matches)return;
+  bg.px.to=(e.clientX/innerWidth-.5)*-30;bg.py.to=(e.clientY/innerHeight-.5)*-30;Spring.wake(bg);
+},{passive:true});
+
+/* ánh sáng theo con trỏ cho các tấm kính còn lại */
+[$('days'),$('hours'),$('list')].forEach(Glass.light);
+const glassNodes=[...document.querySelectorAll('.glass')];
+
+let scrollFrame=0;
 addEventListener('scroll',()=>{
-  document.body.classList.toggle('scrolled',scrollY>8);
-  if(scrollY>120&&$('island').classList.contains('open'))morph(()=>toggleIsland(false));
+  if(scrollFrame)return;
+  scrollFrame=requestAnimationFrame(()=>{
+    scrollFrame=0;
+    const y=scrollY;
+    document.body.classList.toggle('scrolled',y>8);
+    if(!calm.matches){
+      aurora.style.setProperty('--sy',y.toFixed(1));orbs.style.setProperty('--sy',y.toFixed(1));
+      head.style.setProperty('--sp',Math.min(1,y/260).toFixed(3)); /* tiêu đề thu nhỏ, mờ và trôi lên khi cuộn */
+      const a=(215+Math.min(y,800)*.08).toFixed(1)+'deg';         /* đèn nghiêng dần theo cuộn: viền sáng của kính đổi góc */
+      glassNodes.forEach(g=>g.style.setProperty('--rimA',a));
+    }
+    if(y>120&&$('island').classList.contains('open'))morph(()=>toggleIsland(false));
+  });
 },{passive:true});
 addEventListener('resize',()=>place(true));
 addEventListener('visibilitychange',sync);
@@ -204,6 +263,8 @@ addEventListener('pageshow',sync);
 setInterval(()=>{if(!document.hidden)sync()},1000); /* tab ẩn thì khỏi cập nhật, quay lại đã có visibilitychange */
 
 render(1);island();
+onLite.push(Glass.drop);adaptQuality();
+Glass.lens(card,{bezel:34,scale:56,disp:.14});Glass.lens($('days'),{bezel:22,scale:30,disp:.14});Glass.lens($('hours'),{bezel:22,scale:30,disp:.14});
 document.fonts?.ready.then(()=>place(true));
 /* màn mở đầu */
 [document.querySelector('header'),document.querySelector('.lead'),$('days'),$('hours')].forEach((n,i)=>

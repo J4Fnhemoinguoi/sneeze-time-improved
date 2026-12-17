@@ -20,7 +20,7 @@ node scripts/check.js    # cần Node 18 trở lên, không phải cài gì
 
 Script bắt các lỗi dễ lọt khi sửa `data.js`: thiếu dấu phẩy, thiếu một giờ, trùng ý chính trong ngày, chữ Việt bị tách dấu, lời giải quá dài (thẻ cao thêm và đẩy bộ chọn xuống). Nó cũng kiểm tra file nào được nhắc tới mà không tồn tại, manifest, và ảnh chia sẻ. GitHub Actions chạy script này trước mỗi lần đăng, có lỗi thì không đăng.
 
-Giới hạn độ dài: ý chính tối đa 45 ký tự, lời giải tối đa 110 ký tự. Con số này đo ở màn hình rộng 320px, nhỏ nhất còn gặp.
+Giới hạn độ dài: ý chính tối đa 42 ký tự, lời giải tối đa 94 ký tự. Đo thật trên trình duyệt ở trường hợp xấu nhất là Android 360x800; dài hơn thì thẻ cao thêm và đẩy bộ chọn xuống.
 
 ## Đăng lên GitHub Pages để gửi link cho bạn bè
 
@@ -42,19 +42,34 @@ public/
   css/style.css       toàn bộ giao diện
   js/data.js          126 lời giải: sửa chữ ở đây
   js/app.js           logic, hiệu ứng
-  fonts/              Inter, Newsreader, JetBrains Mono (SIL OFL)
+  js/motion.js        lò xo vật lý, hiện/ẩn, đổi chữ, số lăn, tự hạ cấp khi máy yếu
+  js/glass.js         khúc xạ mép kính (Chromium), ánh sáng theo con trỏ
+  fonts/              Inter, Newsreader, JetBrains Mono (SIL OFL); apple.css và apple/ cho font Apple cá nhân
   icons/, og.jpg, manifest.webmanifest
 scripts/check.js      kiểm tra trước khi đăng
+scripts/subset-fonts.py  cắt font Apple trong fonts-src/ thành woff2 nhẹ
 .github/workflows/    tự đăng lên GitHub Pages
 ```
 
 `og.jpg` là ảnh hiện khi dán link vào app chat (1200x630). Giữ dưới 300KB, vì một số app chat (WhatsApp là ví dụ) không hiện ảnh xem trước nếu nặng hơn mức đó. Thay ảnh thì giữ nguyên tên và kích thước.
 
+## Giao diện
+
+Vật liệu Liquid Glass nhiều lớp: nền hai tông có mờ và tăng bão hòa, viền sáng đổi góc theo nguồn sáng (theo con trỏ và theo cuộn trang), vệt phản chiếu, ánh sáng bên trong, bóng đổ ba tầng. Trên Chromium có thêm khúc xạ và tán sắc ở mép kính (SVG `feDisplacementMap` trong `backdrop-filter`); Safari và Firefox không vẽ được kỹ thuật này nên chỉ có các lớp còn lại.
+
+Chuyển động dùng lò xo vật lý giữ vận tốc (thẻ chính nghiêng 3D, lún khi nhấn, nảy lại) và đường cong `linear()` cho CSS/WAAPI. Tôn trọng `prefers-reduced-motion`, `prefers-reduced-transparency`, `prefers-contrast`.
+
+Chất lượng tự thích ứng: máy đủ mạnh thì giữ tối đa. Sau khi tải, trang đo nhịp khung hình lúc nhàn rỗi, chậm hơn ~33fps thì tự tắt khúc xạ, quả cầu nền và hạt nhiễu. Máy khai báo yếu (2 nhân trở xuống, RAM 2GB trở xuống, bật tiết kiệm dữ liệu) vào thẳng chế độ nhẹ. Ép bằng địa chỉ: `?lite=1` luôn nhẹ, `?lite=0` luôn đầy đủ (không đo).
+
 ## Font
 
-Safari trên iPhone và Mac tự dùng SF Pro, New York, SF Mono có sẵn trong máy. Máy khác dùng font mở đi kèm.
+Thứ tự ưu tiên: font Apple cá nhân (SF Pro Text, SF Pro Display, SF Mono, New York) rồi tới Inter, Newsreader, JetBrains Mono (font mở). Phân vai: New York cho tiêu đề, số giờ, ý chính; SF Pro Display cho chữ từ 20px; SF Pro Text cho chữ thường; SF Mono cho đồng hồ và giờ.
 
-**Không thêm file font của Apple (SF Pro, New York, SF Mono) vào repo.** Giấy phép của Apple không cho nhúng font vào phần mềm hay nội dung website. Repo công khai hoặc GitHub Pages đều là phát tán. `.gitignore` đã chặn `*.otf` và `*.ttf`.
+SF Pro bản này chỉ có trọng lượng Regular nên CSS không xin chữ đậm hơn (`font-synthesis: none`), nhấn mạnh bằng New York (font biến thiên thật) và cỡ chữ.
+
+Cài font Apple: đặt 4 file gốc vào `fonts-src/apple/` (SF-Pro-Text-Regular.otf, SF-Pro-Display-Regular.otf, SF-Mono-Regular.otf, NewYork.ttf) rồi chạy `python3 scripts/subset-fonts.py` (cần `pip install fonttools brotli`). Script cắt tập con Latin và tiếng Việt, giữ nguyên đường nét và các tính năng OpenType, ra `public/fonts/apple/*.woff2` (khoảng 330KB tổng, thay vì hơn 12MB).
+
+**Font Apple không được commit** (`.gitignore` chặn `fonts-src/`, `public/fonts/apple/`, `*.otf`, `*.ttf`). Giấy phép Apple không cho nhúng font vào website, và SF Mono còn gắn cờ chỉ cho xem trước và in. Vì vậy chỉ dùng trên máy cá nhân. Bản đăng GitHub Pages không có các file này nên tự dùng font mở; console sẽ có 4 dòng 404 cho các file woff2 Apple, vô hại.
 
 ## Nội dung
 

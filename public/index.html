@@ -27,19 +27,18 @@
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/inter-vietnamese-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/newsreader-vietnamese-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/apple.css">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <noscript><style>.island,.lead,.pick{display:none}</style></noscript>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="orbs" aria-hidden="true"><b></b><b></b><b></b></div>
 <div class="topbar" aria-hidden="true"></div>
 <button type="button" class="island" id="island" aria-expanded="false">
   <span class="ring" id="ring" aria-hidden="true"></span><span id="islandText"></span><span class="count" id="count" aria-hidden="true"></span><span class="more" id="more"></span>
+  <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
 </button>
 <main>
   <header>
@@ -50,7 +49,7 @@
 
   <div class="lead">
     <article class="glass card" id="card" tabindex="0" aria-describedby="hint">
-      <div class="top"><span id="when"></span><span id="date"></span><button type="button" class="back" id="back" hidden>Về hiện tại</button></div>
+      <div class="top"><span id="when"></span><span id="date"></span><button type="button" class="back" id="back" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3 2.4v2.9h2.9"/></svg>Về hiện tại</button></div>
       <div class="dayname" id="dayname"></div>
       <div class="num" id="num" aria-hidden="true"></div>
       <div class="range" id="range"></div>
@@ -70,6 +69,8 @@
   <footer>Lời giải gộp và viết lại từ nhiều bản dân gian, chỉ để giải trí, không có cơ sở khoa học. Hắt hơi kéo dài nhiều ngày thì nên đi khám.</footer>
 </main>
 <script src="js/data.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/glass.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

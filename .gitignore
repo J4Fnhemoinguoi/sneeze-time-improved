@@ -6,3 +6,6 @@ node_modules/
 *.ttf
 SF-*
 NewYork*
+# Font Apple cá nhân: file gốc và bản woff2 cắt từ chúng chỉ nằm trên máy, không đưa lên repo
+fonts-src/
+public/fonts/apple/

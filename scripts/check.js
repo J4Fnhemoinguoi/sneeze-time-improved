@@ -9,8 +9,9 @@ const read = f => fs.readFileSync(file(f), 'utf8');
 const errors = [];
 const bad = msg => errors.push(msg);
 
-/* giới hạn đo thật ở màn 320px: dài hơn thì thẻ cao thêm và bộ chọn bên dưới bị đẩy xuống */
-const MAX_KEY = 45, MAX_TEXT = 110, MAX_OG_KB = 300;
+/* giới hạn đo thật trên trình duyệt với font Apple, ở trường hợp xấu nhất là Android 360x800 (cao hơn 760px nên dùng chữ 17px):
+   dài hơn thì thẻ cao thêm và bộ chọn bên dưới bị đẩy xuống. Đo ở 360x800: lời giải 96, ý chính 43 ký tự. Trừ hao một chút. */
+const MAX_KEY = 42, MAX_TEXT = 94, MAX_OG_KB = 300;
 const DAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 const HOURS = Array.from({ length: 18 }, (_, i) => i + 6);
 
@@ -42,15 +43,18 @@ if (DATA) {
   });
 }
 
-/* 2. js/app.js: ít nhất không lỗi cú pháp */
-try { new vm.Script(read('js/app.js'), { filename: 'js/app.js' }); }
-catch (e) { bad('js/app.js lỗi cú pháp: ' + e.message); }
+/* 2. mọi file js/*.js: ít nhất không lỗi cú pháp */
+for (const f of fs.readdirSync(file('js')).filter(f => f.endsWith('.js'))) {
+  try { new vm.Script(read('js/' + f), { filename: 'js/' + f }); }
+  catch (e) { bad(`js/${f} lỗi cú pháp: ${e.message}`); }
+}
 
 /* 3. index.html: mọi đường dẫn nội bộ phải trỏ tới file có thật, giữ đúng 2 chỗ __SITE_URL__ */
 const html = read('index.html');
 for (const m of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
   const ref = m[1];
   if (/^(https?:|data:|#)/.test(ref)) continue;
+  if (ref.startsWith('fonts/apple/')) continue; /* font Apple cá nhân không nằm trong repo */
   if (!fs.existsSync(file(ref))) bad(`index.html trỏ tới file không có: ${ref}`);
 }
 const placeholders = html.match(/__SITE_URL__/g) || [];
@@ -64,6 +68,15 @@ for (const m of og) {
 /* 4. fonts.css: file font phải có */
 for (const m of read('fonts/fonts.css').matchAll(/url\(\.\/([^)]+)\)/g)) {
   if (!fs.existsSync(file('fonts/' + m[1]))) bad(`fonts.css trỏ tới font không có: ${m[1]}`);
+}
+
+/* 4b. fonts/apple.css: font Apple là tùy chọn (không commit). Có thư mục thì kiểm tra đủ file, không có thì chỉ báo. */
+let appleNote = '';
+if (fs.existsSync(file('fonts/apple.css'))) {
+  const urls = [...read('fonts/apple.css').matchAll(/url\(\.\/(apple\/[^)]+)\)/g)].map(m => m[1]);
+  const missing = urls.filter(u => !fs.existsSync(file('fonts/' + u)));
+  if (fs.existsSync(file('fonts/apple'))) missing.forEach(u => bad(`fonts/apple.css trỏ tới font không có: ${u} (chạy python3 scripts/subset-fonts.py)`));
+  else appleNote = ' Font Apple chưa có trên máy này nên trang dùng Inter/Newsreader (bình thường khi chạy CI).';
 }
 
 /* 5. manifest: JSON hợp lệ, icon có thật và đúng kích thước khai báo */
@@ -88,4 +101,4 @@ if (errors.length) {
   console.error(`Có ${errors.length} vấn đề:\n` + errors.map(e => '  - ' + e).join('\n'));
   process.exit(1);
 }
-console.log('OK: 126 lời giải, mã nguồn, đường dẫn, manifest và ảnh chia sẻ đều hợp lệ.');
+console.log('OK: 126 lời giải, mã nguồn, đường dẫn, manifest và ảnh chia sẻ đều hợp lệ.' + appleNote);
