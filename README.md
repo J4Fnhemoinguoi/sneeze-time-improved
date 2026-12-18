@@ -45,7 +45,7 @@ public/
   js/motion.js        lò xo vật lý, hiện/ẩn, đổi chữ, số lăn, tự hạ cấp khi máy yếu
   js/glass.js         khúc xạ mép kính (Chromium), ánh sáng theo con trỏ
   js/sky.js           bầu trời: màu và mặt trời/trăng theo giờ, sinh mây, sao, đồi, mặt trăng
-  fonts/              apple.css và apple/ (font Apple cá nhân, không commit)
+  fonts/              apple.css và apple/ (font Apple, có commit)
   icons/, og.jpg, manifest.webmanifest
 scripts/check.js      kiểm tra trước khi đăng
 scripts/subset-fonts.py  cắt font Apple trong fonts-src/ thành woff2 nhẹ
@@ -62,17 +62,27 @@ Vật liệu Liquid Glass nhiều lớp: nền hai tông có mờ và tăng bão
 
 Chuyển động dùng lò xo vật lý giữ vận tốc (thẻ chính nghiêng 3D, lún khi nhấn, nảy lại) và đường cong `linear()` cho CSS/WAAPI. Tôn trọng `prefers-reduced-motion`, `prefers-reduced-transparency`, `prefers-contrast`.
 
-Chất lượng tự thích ứng: máy đủ mạnh thì giữ tối đa. Sau khi tải, trang đo nhịp khung hình lúc nhàn rỗi, chậm hơn ~33fps thì tự tắt khúc xạ, tia nắng, quầng sáng, mảng sáng của mây, sao nhấp nháy và hạt nhiễu. Máy khai báo yếu (2 nhân trở xuống, RAM 2GB trở xuống, bật tiết kiệm dữ liệu) vào thẳng chế độ nhẹ. Ép bằng địa chỉ: `?lite=1` luôn nhẹ, `?lite=0` luôn đầy đủ (không đo).
+Chất lượng tự thích ứng, theo hai bậc và chỉ khi chắc chắn là máy yếu: trang chờ bầu trời dựng xong rồi mới đo nhịp khung hình lúc nhàn rỗi; cửa sổ đo nào có thao tác của người dùng trong 1,8 giây gần nhất thì bỏ; phải chậm (trung vị trên ~33fps) ở hai cửa sổ liên tiếp mới hạ. Bậc 1 chỉ gỡ khúc xạ (món nặng nhất, kính vẫn còn mờ, viền sáng, phản chiếu). Còn chậm thì bậc 2 vào chế độ nhẹ: tắt tia nắng, quầng sáng, mảng sáng của mây, sao nhấp nháy, hạt nhiễu và dừng mây trôi. Máy khai báo yếu (2 nhân trở xuống, RAM 2GB trở xuống, bật tiết kiệm dữ liệu) vào thẳng chế độ nhẹ. Ép bằng địa chỉ: `?lite=1` luôn nhẹ, `?lite=0` luôn đầy đủ (không đo). Công tắc **Hiệu ứng** ở chân trang lưu lựa chọn "luôn giữ đầy đủ" vào `localStorage` (khóa `hatxi-full`), nên mở từ icon Màn hình chính cũng áp dụng; công tắc bỏ qua cả chế độ nhẹ tự vào cho máy khai báo yếu. `?lite=1` vẫn thắng công tắc.
+
+Khúc xạ vẽ bản đồ ở nửa độ phân giải và chỉ thay vào bộ lọc sau khi ảnh đã giải mã xong, nên thẻ đổi chiều cao (lời giải dài hơn) không làm nền sau kính chớp hay trượt.
+
+Viên thuốc trượt trong bộ chọn đi bằng thuộc tính `translate`, giãn dài bằng `scale` quanh tâm của chính nó và dùng đường cong không nảy quá đích, nên không bao giờ lấn ra ngoài khung kính, kể cả khi đi từ đầu hàng (T2, 6h, 12h, 18h) tới cuối hàng (CN, 11h, 17h, 23h).
+
+## Bảo mật
+
+`index.html` có Content-Security-Policy khai báo bằng thẻ meta (GitHub Pages không cho đặt header): chỉ chạy script cùng nguồn, không gọi mạng, ảnh chỉ cùng nguồn hoặc `data:`/`blob:` (bản đồ khúc xạ, mặt nạ mây). Thêm script hay ảnh từ nguồn ngoài thì phải sửa thẻ này. Mọi chữ đều gán bằng `textContent`; chỗ duy nhất dùng `innerHTML` (`glass.js`) chỉ chứa số và data URL tự sinh.
+
+Icon: `icons/` dựng từ `favicon.svg`. `icon-192/512.png` là bản thường (bo góc), `icon-maskable-192/512.png` là bản maskable riêng (nền tràn, dấu `!` thu nhỏ để nằm trong vùng an toàn), `apple-touch-icon.png` nền tràn vì iOS tự bo góc. `meta apple-mobile-web-app-status-bar-style` giữ `default`: `black-translucent` luôn cho chữ thanh trạng thái màu trắng, mà ở chế độ sáng nền trời sáng nên sẽ không đọc được.
 
 ## Font
 
-Chỉ dùng font Apple (SF Pro Text, SF Pro Display, SF Mono, New York); không còn font mở nào đi kèm. Thiếu file thì rơi về font hệ thống. Phân vai: New York cho tiêu đề, số giờ, ý chính; SF Pro Display cho chữ từ 20px; SF Pro Text cho chữ thường; SF Mono cho đồng hồ và giờ.
+Chỉ dùng font Apple (SF Pro Text, SF Pro Display, SF Mono, New York); không còn font mở nào đi kèm. Thiếu file thì rơi về font hệ thống (`-apple-system`, `ui-serif`, `ui-monospace` trên iPhone/Mac; Segoe UI, Roboto, Georgia nơi khác). Phân vai: New York cho tiêu đề, số giờ, ý chính; SF Pro Display cho chữ từ 20px; SF Pro Text cho chữ thường; SF Mono cho đồng hồ và giờ.
 
 SF Pro bản này chỉ có trọng lượng Regular nên CSS không xin chữ đậm hơn (`font-synthesis: none`), nhấn mạnh bằng New York (font biến thiên thật) và cỡ chữ.
 
 Cài font Apple: đặt 4 file gốc vào `fonts-src/apple/` (SF-Pro-Text-Regular.otf, SF-Pro-Display-Regular.otf, SF-Mono-Regular.otf, NewYork.ttf) rồi chạy `python3 scripts/subset-fonts.py` (cần `pip install fonttools brotli`). Script cắt tập con Latin và tiếng Việt, giữ nguyên đường nét và các tính năng OpenType, ra `public/fonts/apple/*.woff2` (khoảng 330KB tổng, thay vì hơn 12MB).
 
-**Font Apple không được commit** (`.gitignore` chặn `fonts-src/`, `public/fonts/apple/`, `*.otf`, `*.ttf`). Giấy phép Apple không cho nhúng font vào website, và SF Mono còn gắn cờ chỉ cho xem trước và in. Vì vậy chỉ dùng trên máy cá nhân. Bản đăng GitHub Pages không có các file này nên tự dùng font hệ thống (`-apple-system`, `ui-serif`, `ui-monospace` trên iPhone/Mac; Segoe UI, Roboto, Georgia nơi khác); console sẽ có 4 dòng 404 cho các file woff2 Apple, vô hại.
+**Font Apple được commit** (`public/fonts/apple/*.woff2`, khoảng 330KB) và đăng cùng trang, theo sự cho phép của chủ dự án (xem `public/fonts/LICENSES.md`; fork thì phải tự xin phép riêng). `.gitignore` chỉ chặn file gốc `fonts-src/`, `*.otf`, `*.ttf` (12MB, trang không cần). Thiếu woff2 thì `node scripts/check.js` báo lỗi và CI không đăng.
 
 ## Nội dung
 

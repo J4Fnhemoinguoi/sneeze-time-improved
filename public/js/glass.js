@@ -32,19 +32,29 @@ const Glass=(()=>{
   }
 
   const ch=(r,g,b)=>`${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0`;
+  /* Vẽ lại bộ lọc khi tấm kính đổi cỡ (ví dụ thẻ chính cao thêm vì lời giải dài hơn).
+     - Bản đồ vẽ ở NỬA độ phân giải: nó chỉ là các đường cong mượt nên phóng lên không mất gì, mà tính nhanh gấp 4 lần.
+     - Giải mã ảnh xong mới thay vào bộ lọc. Thay thẳng làm feImage chưa tải kịp trong vài khung hình, lúc đó bản đồ rỗng nên
+       nền sau kính bị dịch lệch cả khối rồi giật về chỗ cũ ("nền bay"). Giữ bộ lọc cũ tới khi bộ mới sẵn sàng thì không còn chớp. */
+  const Q=2;
   function paint(l){
     const W=Math.round(l.node.offsetWidth),H=Math.round(l.node.offsetHeight);
-    if(l.dead||!W||!H||(W===l.W&&H===l.H))return;
+    if(l.dead||!W||!H||(W===l.W&&H===l.H))return Promise.resolve();
     l.W=W;l.H=H;
     const R=parseFloat(getComputedStyle(l.node).borderTopLeftRadius)||0;
-    const S=l.scale,D=l.disp;
-    l.filter.innerHTML=
-      `<feImage href="${displacementMap(W,H,Math.min(R,H/2,W/2),l.bezel)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="map"/>`+
-      [['r',1+D,ch(1,0,0)],['g',1,ch(0,1,0)],['b',1-D,ch(0,0,1)]].map(([n,k,m])=>
-        `<feDisplacementMap in="SourceGraphic" in2="map" scale="${(S*k).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/>`+
-        `<feColorMatrix in="d${n}" type="matrix" values="${m}" result="c${n}"/>`).join('')+
-      `<feComposite in="cr" in2="cg" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="rg"/>`+
-      `<feComposite in="rg" in2="cb" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>`;
+    const S=l.scale,D=l.disp,token=++l.token;
+    const url=displacementMap(Math.max(1,Math.round(W/Q)),Math.max(1,Math.round(H/Q)),Math.min(R,H/2,W/2)/Q,l.bezel/Q);
+    const img=new Image();img.src=url;
+    return(img.decode?img.decode():Promise.resolve()).catch(()=>{}).then(()=>{
+      if(l.dead||token!==l.token)return; /* trong lúc chờ đã có lần vẽ mới hơn */
+      l.filter.innerHTML=
+        `<feImage href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="map"/>`+
+        [['r',1+D,ch(1,0,0)],['g',1,ch(0,1,0)],['b',1-D,ch(0,0,1)]].map(([n,k,m])=>
+          `<feDisplacementMap in="SourceGraphic" in2="map" scale="${(S*k).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/>`+
+          `<feColorMatrix in="d${n}" type="matrix" values="${m}" result="c${n}"/>`).join('')+
+        `<feComposite in="cr" in2="cg" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="rg"/>`+
+        `<feComposite in="rg" in2="cb" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>`;
+    });
   }
 
   /* gắn thấu kính cho một tấm kính. bezel: bề dày vùng mép (px). scale: độ bẻ cong tối đa (px). disp: độ tán sắc (0 = tắt) */
@@ -55,11 +65,12 @@ const Glass=(()=>{
     filter.setAttribute('id',id);filter.setAttribute('x','0');filter.setAttribute('y','0');filter.setAttribute('width','100%');filter.setAttribute('height','100%');
     filter.setAttribute('color-interpolation-filters','sRGB');
     svg.append(filter);
-    const l={node,filter,bezel,scale,disp,W:0,H:0,dead:false};lenses.push(l);
-    paint(l);
-    node.style.setProperty('--lens',`url(#${id})`);
+    const l={node,filter,bezel,scale,disp,W:0,H:0,token:0,dead:false};lenses.push(l);
+    /* bộ lọc rỗng thì backdrop-filter vẽ ra trong suốt: chỉ gắn --lens sau khi bộ lọc đã có nội dung */
+    const attach=()=>{if(!l.dead&&filter.firstChild&&!node.style.getPropertyValue('--lens'))node.style.setProperty('--lens',`url(#${id})`)};
+    paint(l).then(attach);
     let timer=0;
-    new ResizeObserver(()=>{clearTimeout(timer);timer=setTimeout(()=>paint(l),90)}).observe(node);
+    new ResizeObserver(()=>{clearTimeout(timer);timer=setTimeout(()=>paint(l).then(attach),90)}).observe(node);
   }
 
   /* ánh sáng: vệt phản chiếu và góc viền sáng đi theo con trỏ. Màn cảm ứng thì không có "con trỏ lơ lửng" nên bỏ qua. */

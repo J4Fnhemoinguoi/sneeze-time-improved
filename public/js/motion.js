@@ -5,28 +5,52 @@ const root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 
 /* Máy yếu hoặc bật tiết kiệm dữ liệu thì tắt phần nặng (khúc xạ, hạt nhiễu, tia nắng, mảng sáng của mây). Ép bằng ?lite=1 hoặc ?lite=0 */
+/* "Luôn giữ hiệu ứng đầy đủ": công tắc ở chân trang, lưu trong localStorage nên mở từ icon Màn hình chính cũng áp dụng.
+   Ưu tiên: ?lite=1 (luôn nhẹ) > ?lite=0 hoặc công tắc (luôn đầy đủ, không đo, bỏ qua cả khai báo máy yếu) > tự nhận diện. */
+const FULL_KEY='hatxi-full';
+const fullPref=()=>{try{return localStorage.getItem(FULL_KEY)==='1'}catch(e){return false}};
+const setFullPref=on=>{try{on?localStorage.setItem(FULL_KEY,'1'):localStorage.removeItem(FULL_KEY)}catch(e){}};
+const forceFull=(()=>{const q=new URLSearchParams(location.search).get('lite');return q==='0'||(q!=='1'&&fullPref())})();
 const lite=(()=>{
   const q=new URLSearchParams(location.search).get('lite');
-  if(q==='1')return true;if(q==='0')return false;
+  if(q==='1')return true;if(forceFull)return false;
   return !!(navigator.connection?.saveData||(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2));
 })();
 root.classList.toggle('lite',lite);
 
-/* Hạ cấp tự động: máy đủ mạnh thì giữ nguyên chất lượng tối đa. Sau khi tải xong, đo nhịp khung hình lúc nhàn rỗi
-   (nền vẫn đang trôi dưới các lớp kính). Nếu trung vị chậm hơn ~33fps thì chuyển sang chế độ nhẹ, kể cả khi
-   thiết bị tự khai là mạnh (ví dụ iPhone bật Low Power Mode khóa 30fps). ?lite=0 ép giữ chất lượng đầy đủ, không đo. */
-const onLite=[];
-function adaptQuality(){
-  if(lite||new URLSearchParams(location.search).get('lite')==='0'||calm.matches)return;
-  const frames=[];let last=0;
+/* Hạ cấp tự động, theo hai bậc và chỉ khi chắc chắn là máy yếu thật.
+   Bản cũ đo đúng một lần (60 khung hình, lúc 3,2 giây) rồi tắt hết hiệu ứng vĩnh viễn. Cửa sổ đo đó trùng với lúc sky.js còn đang
+   sinh mây, đồi, sao, và trùng với lúc người dùng bắt đầu bấm (mỗi lần bấm chạy hàng chục animation làm mờ), nên máy khỏe cũng bị
+   kết luận nhầm là yếu: vừa vào thì lung linh, bấm vài lần là mất sạch khúc xạ, tia nắng, hạt nhiễu.
+   Bản này: (1) chỉ đo sau khi bầu trời dựng xong, (2) bỏ cửa sổ đo nào có thao tác của người dùng trong 1,8 giây gần nhất,
+   (3) phải chậm ở hai cửa sổ liên tiếp mới hạ, (4) bậc 1 chỉ gỡ khúc xạ (món nặng nhất), còn chậm thì bậc 2 mới vào chế độ nhẹ.
+   ?lite=0 ép giữ chất lượng đầy đủ, không đo. */
+const onLite=[];            /* bậc 2: chế độ nhẹ hoàn toàn */
+const onLens=[];            /* bậc 1: chỉ gỡ khúc xạ */
+let lastInput=-1e9;
+['pointerdown','keydown','wheel','touchstart'].forEach(t=>addEventListener(t,()=>{lastInput=performance.now()},{passive:true,capture:true}));
+function adaptQuality(ready){
+  if(lite||forceFull||calm.matches)return;
+  let stage=0,slow=0,frames=[],last=0,begun=false;
+  const WINDOW=48;
   const tick=t=>{
-    if(document.hidden){frames.length=0;last=0;requestAnimationFrame(tick);return} /* tab ẩn thì đừng đo */
+    if(document.hidden||t-lastInput<1800){frames.length=0;last=0;requestAnimationFrame(tick);return} /* tab ẩn hoặc vừa có thao tác thì không tính */
     if(last)frames.push(t-last);last=t;
-    if(frames.length<60)return requestAnimationFrame(tick);
-    frames.sort((a,b)=>a-b);
-    if(frames[30]>30){root.classList.add('lite');onLite.forEach(f=>f())}
+    if(frames.length<WINDOW)return requestAnimationFrame(tick);
+    const sorted=frames.slice().sort((a,b)=>a-b),median=sorted[WINDOW>>1];
+    frames.length=0;last=0;
+    if(median>30){
+      if(++slow>=2){
+        slow=0;stage++;
+        if(stage===1&&onLens.length){onLens.forEach(f=>f())}
+        else{root.classList.add('lite');onLite.forEach(f=>f());return} /* xong: không đo nữa */
+      }
+    }else slow=0;
+    requestAnimationFrame(tick);
   };
-  setTimeout(()=>requestAnimationFrame(tick),3200); /* chờ hết màn mở đầu rồi mới đo */
+  const begin=()=>{if(begun)return;begun=true;setTimeout(()=>requestAnimationFrame(tick),1200)};
+  /* chờ bầu trời dựng xong (tối đa 12 giây) rồi mới đo, kẻo đo trúng lúc nó đang chiếm luồng chính */
+  Promise.race([ready||Promise.resolve(),new Promise(r=>setTimeout(r,12000))]).then(begin);
 }
 
 /* đường cong lò xo cho CSS và WAAPI: tính dao động tắt dần rồi đưa vào linear() */
@@ -38,8 +62,12 @@ const springCurve=(z,w,n=48)=>{
 };
 const SPRING=springCurve(.68,13);       /* nảy vừa, cho đa số chuyển động */
 const SPRING_SOFT=springCurve(.82,11);  /* êm hơn, cho thành phần lớn */
+/* lướt: gần như tắt dần tới hạn nên KHÔNG vượt quá đích. Dùng cho viên thuốc trượt trong bộ chọn:
+   lò xo nảy (SPRING) làm nó văng ra ngoài mép khung kính khi đi từ đầu hàng tới cuối hàng. */
+const GLIDE=CSS.supports('animation-timing-function','linear(0, 1)')?springCurve(.96,11):'cubic-bezier(.22,1,.36,1)';
 root.style.setProperty('--spring',SPRING);
 root.style.setProperty('--spring-soft',SPRING_SOFT);
+root.style.setProperty('--glide',GLIDE);
 const move=(node,frames,opt)=>calm.matches?null:node.animate(frames,{duration:600,easing:SPRING,fill:'backwards',...opt});
 
 /* Lò xo vật lý: giữ vận tốc nên đổi đích giữa chừng vẫn liền mạch (CSS transition không làm được).

@@ -1,11 +1,9 @@
 node_modules/
 .DS_Store
 *.zip
-# Không bao giờ commit font của Apple
+# Font Apple đã được chủ dự án cho phép dùng cho trang này: public/fonts/apple/*.woff2 ĐƯỢC commit để bản đăng dùng được.
+# File gốc 12MB (fonts-src/) chỉ để tạo lại woff2 bằng scripts/subset-fonts.py, trang không cần nên không đưa lên repo.
+# Muốn commit luôn file gốc thì xóa 3 dòng dưới.
+fonts-src/
 *.otf
 *.ttf
-SF-*
-NewYork*
-# Font Apple cá nhân: file gốc và bản woff2 cắt từ chúng chỉ nằm trên máy, không đưa lên repo
-fonts-src/
-public/fonts/apple/

@@ -5,7 +5,7 @@
       Không tải ảnh nào, không thư viện nào. */
 const Sky=(()=>{
   const sky=$('sky');
-  if(!sky)return{set(){}};
+  if(!sky)return{set(){},done:Promise.resolve()};
   const dark=matchMedia('(prefers-color-scheme: dark)');
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 
@@ -187,7 +187,8 @@ const Sky=(()=>{
     sky.classList.add('ready');
   }
   /* bắt đầu sau khi màn mở đầu xong, lúc trình duyệt rảnh */
-  const start=()=>build().catch(e=>console.warn('sky:',e));
+  let finish;const done=new Promise(r=>finish=r); /* motion.js chờ cái này rồi mới đo nhịp khung hình */
+  const start=()=>build().catch(e=>console.warn('sky:',e)).finally(finish);
   setTimeout(()=>(window.requestIdleCallback?requestIdleCallback(start,{timeout:1500}):start()),900);
-  return{set,build};
+  return{set,build,done};
 })();

@@ -25,12 +25,15 @@ function thumb(box,snap){
     /* viên thuốc giãn dài theo hướng đi rồi co lại khi tới nơi, như giọt chất lỏng được kéo */
     const dx=Math.abs(x-t.dataset.x),dy=Math.abs(y-t.dataset.y);
     if(dx>1||dy>1){
-      const horiz=dx>=dy,k=Math.min((horiz?dx/w:dy/h)*.1,.3),s=horiz?`${1+k} ${1-k*.55}`:`${1-k*.55} ${1+k}`;
-      t.animate([{scale:'1 1'},{scale:s,offset:.32},{scale:'1 1'}],{duration:620,easing:'ease-out'});
+      const horiz=dx>=dy,k=Math.min((horiz?dx/w:dy/h)*.07,.2),s=horiz?`${1+k} ${1-k*.55}`:`${1-k*.55} ${1+k}`;
+      t.animate([{scale:'1 1'},{scale:s,offset:.3},{scale:'1 1',offset:.75},{scale:'1 1'}],{duration:620,easing:'ease-out'}); /* co lại hết trước khi tới nơi, nên không lấn ra mép khung */
     }
   }
   t.style.opacity=1;t.style.width=w+'px';t.style.height=h+'px';
-  t.style.transform=`translate(${x}px,${y}px)`;
+  /* vị trí đi bằng thuộc tính `translate` (không phải `transform`): thuộc tính `scale` bên dưới được nhân SAU transform, nên nếu vị trí nằm trong
+     transform thì hiệu ứng giãn dài nhân luôn cả quãng đường (đi từ đầu hàng tới cuối hàng bị văng ra ngoài khung kính hơn 130px).
+     `translate` được áp dụng TRƯỚC `scale`, nên viên thuốc giãn quanh đúng tâm của chính nó. */
+  t.style.translate=`${x}px ${y}px`;
   t.dataset.x=x;t.dataset.y=y;
   if(jump){t.offsetWidth;t.style.transition='';t.dataset.ready='1'} /* đọc offsetWidth để chốt vị trí trước khi bật lại transition */
 }
@@ -286,12 +289,26 @@ addEventListener('scroll',()=>{
 addEventListener('resize',()=>place(true));
 addEventListener('visibilitychange',sync);
 addEventListener('pageshow',sync);
-setInterval(()=>{if(!document.hidden)sync()},1000); /* tab ẩn thì khỏi cập nhật, quay lại đã có visibilitychange */
+/* setInterval(…,1000) trôi dần so với đồng hồ thật nên thỉnh thoảng số nhảy hai nấc hoặc đứng một nhịp.
+   Hẹn từng lần theo ranh giới giây kế tiếp (cộng 8ms cho chắc đã sang giây mới). Tab ẩn thì khỏi cập nhật, quay lại đã có visibilitychange. */
+(function loop(){setTimeout(()=>{if(!document.hidden)sync();loop()},1008-Date.now()%1000)})();
 
 render(1);island();
-onLite.push(Glass.drop);adaptQuality();
+onLens.push(Glass.drop);onLite.push(Glass.drop);adaptQuality(Sky.done);
 Glass.lens(card,{bezel:34,scale:56,disp:.14});Glass.lens($('days'),{bezel:22,scale:30,disp:.14});Glass.lens($('hours'),{bezel:22,scale:30,disp:.14});
 document.fonts?.ready.then(()=>place(true));
 /* màn mở đầu */
 [document.querySelector('header'),document.querySelector('.lead'),$('days'),$('hours')].forEach((n,i)=>
   move(n,[{opacity:0,transform:'translateY(30px) scale(.94)',filter:'blur(12px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:800,delay:i*90}));
+
+/* công tắc "Luôn giữ hiệu ứng đầy đủ": lưu lựa chọn rồi tải lại, vì khúc xạ và bầu trời được dựng một lần lúc vào trang */
+(()=>{
+  const b=$('fx'),on=fullPref()&&new URLSearchParams(location.search).get('lite')!=='1';
+  b.setAttribute('aria-pressed',on);
+  b.textContent=on?'Hiệu ứng đầy đủ: luôn bật':'Hiệu ứng: tự điều chỉnh theo máy';
+  b.onclick=()=>{
+    setFullPref(!on);
+    const u=new URL(location.href);u.searchParams.delete('lite'); /* ?lite=… trên địa chỉ sẽ đè lên lựa chọn */
+    location.replace(u);
+  };
+})();

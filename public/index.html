@@ -2,6 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<!-- Trang không gọi mạng và không chạy script ngoài. GitHub Pages không cho đặt header, nên khai báo bằng thẻ meta.
+     style 'unsafe-inline' vì có thuộc tính style="--z:.2" và thẻ <noscript><style>. img data:/blob: cho bản đồ khúc xạ, mặt nạ mây, hạt nhiễu. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hắt xì! Giải mã theo giờ</title>
 <meta name="description" content="Vừa hắt xì? Xem điềm báo dân gian theo đúng thứ và giờ. Chỉ để giải trí.">
@@ -72,7 +75,9 @@
     <section><h2 class="title" id="listtitle"></h2><ol class="glass" id="list"></ol></section>
   </div>
 
-  <footer>Lời giải gộp và viết lại từ nhiều bản dân gian, chỉ để giải trí, không có cơ sở khoa học. Hắt hơi kéo dài nhiều ngày thì nên đi khám.</footer>
+  <footer>Lời giải gộp và viết lại từ nhiều bản dân gian, chỉ để giải trí, không có cơ sở khoa học. Hắt hơi kéo dài nhiều ngày thì nên đi khám.
+    <button type="button" class="fx" id="fx" aria-pressed="false"></button>
+  </footer>
 </main>
 <script src="js/data.js"></script>
 <script src="js/motion.js"></script>

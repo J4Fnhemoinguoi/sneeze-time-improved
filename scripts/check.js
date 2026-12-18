@@ -54,7 +54,6 @@ const html = read('index.html');
 for (const m of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
   const ref = m[1];
   if (/^(https?:|data:|#)/.test(ref)) continue;
-  if (ref.startsWith('fonts/apple/')) continue; /* font Apple cá nhân không nằm trong repo */
   if (!fs.existsSync(file(ref))) bad(`index.html trỏ tới file không có: ${ref}`);
 }
 const placeholders = html.match(/__SITE_URL__/g) || [];
@@ -65,13 +64,11 @@ for (const m of og) {
   if (name && !fs.existsSync(file(name))) bad(`og:image trỏ tới file không có: ${name}`);
 }
 
-/* 4. fonts/apple.css: font Apple là tùy chọn (không commit). Có thư mục thì kiểm tra đủ file, không có thì chỉ báo. */
+/* 4. fonts/apple.css: font Apple được commit cùng repo, mọi file woff2 nó nhắc tới phải có thật (thiếu thì trang đăng ra bị 404 và rơi về font hệ thống) */
 let appleNote = '';
 if (fs.existsSync(file('fonts/apple.css'))) {
   const urls = [...read('fonts/apple.css').matchAll(/url\(\.\/(apple\/[^)]+)\)/g)].map(m => m[1]);
-  const missing = urls.filter(u => !fs.existsSync(file('fonts/' + u)));
-  if (fs.existsSync(file('fonts/apple'))) missing.forEach(u => bad(`fonts/apple.css trỏ tới font không có: ${u} (chạy python3 scripts/subset-fonts.py)`));
-  else appleNote = ' Font Apple chưa có trên máy này nên trang dùng font hệ thống (bình thường khi chạy CI).';
+  urls.filter(u => !fs.existsSync(file('fonts/' + u))).forEach(u => bad(`fonts/apple.css trỏ tới font không có: ${u} (chạy python3 scripts/subset-fonts.py, rồi git add public/fonts/apple)`));
 }
 /* 4b. không còn font mở nào đi kèm, và CSS không nhắc tới chúng nữa */
 const css = read('css/style.css');
